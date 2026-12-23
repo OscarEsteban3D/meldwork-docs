@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meldwork User Manual</title><link rel="icon" href="img/logo.svg"><link rel="stylesheet" href="manual.css"></head><body>
+<nav><a class="brand" href="#top"><img src="img/logo.svg" alt="">Meldwork<small>0.1</small></a>
+<input id="q" type="search" placeholder="Search the manual  ( / )" aria-label="Search the manual"><div id="res"></div><div id="toc"></div></nav>
+<main>
+<header class="cover" id="top"><img class="logo" src="img/logo.svg" alt="Meldwork logo"><h1>Meldwork <br>User Manual</h1>
+<p class="lead">Paint, bake and blend eight material layers on any static mesh, inside the Unreal Editor.</p>
+<p class="meta">Version 0.1 (beta) &nbsp;·&nbsp; Unreal Engine 5.8 and 5.9 &nbsp;·&nbsp; Windows 64-bit &nbsp;·&nbsp; Ecliptic</p>
+<img class="shot" src="img/hero.jpg" alt="A beach painted with Meldwork"></header>
+<div id="ptoc"><h2>Contents</h2><div class="c"></div></div>
+
+<section id="start"><h2><i>1</i> Getting started</h2>
+<p>Meldwork adds an editor mode with a brush, a bake tool and a texture packer, and the material that shows what you paint. This chapter takes you from the download to the first painted mesh.</p>
+<h3>Requirements</h3>
+<ul><li>Unreal Engine <b>5.8</b> or <b>5.9</b>, on <b>Windows 64-bit</b>.</li>
+<li>A static mesh. For the Texture tab it also needs a UV channel without overlaps, inside the 0 to 1 square (a lightmap UV usually works).</li>
+<li>For the Texture tab, virtual texture support in the project (<code>r.VirtualTextures</code>). It is on by default in Unreal Engine 5.8; check it in projects that come from older versions: <i>Project Settings &gt; Rendering &gt; Virtual Textures</i>.</li></ul>
+<h3>Install</h3>
+<ol class="steps"><li>Close the editor and copy the <code>Meldwork</code> folder to the <code>Plugins</code> folder of your project. If you installed it from Fab into the engine, skip this step.</li>
+<li>Open the project. In <i>Edit &gt; Plugins</i>, check that <b>Meldwork</b> is enabled. It turns on the engine plugin <b>Mesh Painting</b> by itself.</li>
+<li>Restart the editor if it asks. You do not have to edit any <code>.ini</code> file.</li></ol>
+<h3>Your first painted mesh</h3>
+<ol class="steps"><li><b>Make a material instance.</b> In the Content Browser, turn on <i>Show Plugin Content</i>, find <code>M_Meldwork</code>, right-click it and choose <i>Create Material Instance</i>. Move the instance to a folder of your project.</li>
+<li><b>Turn on some layers.</b> Open the instance and tick <code>UseLayerR2?</code> in the group <i>03 - R2 Material</i>. The switches are cumulative, so this turns on R1 and R2.</li>
+<li><b>Give the layers textures.</b> Fill <code>Color</code>, <code>ORMH</code> and <code>Normal</code> of the Base, R1 and R2. If your textures are not packed as ORMH yet, use the <a href="#packer">Packer</a>.</li>
+<li><b>Assign the instance</b> to a static mesh of the level.</li>
+<li><b>Open the mode.</b> Choose <i>Meldwork</i> in the mode menu of the main toolbar and select the mesh.</li>
+<li><b>Choose where to paint.</b> <span class="ui">Texture (Nanite)</span> for a Nanite mesh, <span class="ui">Vertex</span> for the others.</li>
+<li><b>Paint.</b> Click the card <b>R1</b>, press <span class="ui">Paint</span> and drag over the mesh. Hold <kbd>Shift</kbd> to erase.</li></ol>
+<figure><img style="width:220px" src="img/mode.jpg" alt="The mode menu of the toolbar set to Meldwork Mode"><figcaption>The mode menu, in the main toolbar of the level editor.</figcaption></figure>
+<div class="note"><p><b>The instances of the plugin are not editable from the panel.</b> <code>MI_Meldwork</code> and <code>MI_Meldwork_VT</code> are empty on purpose. If a mesh uses one of them, the panel offers to make your own instance in <code>/Game/Meldwork/Instances</code> and to use it in the selected meshes.</p></div>
+</section>
+
+<section id="how"><h2><i>2</i> How it works</h2>
+<h3>Eight layers and a base</h3>
+<p>You have eight layers to paint, plus a base. Each one has its own textures and settings, and painting one never changes the others. In the panel they go in pairs: <b>R1, R2, G1, G2, B1, B2, A1 and A2</b>.</p>
+<h3>The order of the layers</h3>
+<p>The layers are stacked. The <b>Base</b> covers everything and needs no paint. Over it go <b>R1, R2, G1, G2, B1, B2, A1 and A2</b>, from the bottom up. Where two layers have full weight, the higher one is on top.</p>
+<h3>Vertex or Texture</h3>
+<p>The paint can be saved in two places. Choose the one for your kind of mesh. If a mesh has both, the texture is the one you see.</p>
+<div class="wrap"><table><thead><tr><th></th><th>Vertex</th><th>Texture (Nanite)</th></tr></thead><tbody>
+<tr><td>Use it for</td><td>Meshes that are not Nanite</td><td>Nanite meshes, which cannot show painted vertex colors</td></tr>
+<tr><td>Detail depends on</td><td>The number of vertices</td><td>The resolution of the texture</td></tr>
+<tr><td>Needs</td><td>Enough vertices: the panel warns if the edges are longer than 100 cm on average</td><td>UVs without overlaps, from 0 to 1</td></tr>
+<tr><td>Memory</td><td>Very low</td><td>See <a href="#performance">Memory of the paint</a></td></tr>
+<tr><td>Bake</td><td>No. Bake in Texture and then use <a href="#panel-actions">To vertex</a></td><td>Yes</td></tr>
+<tr><td>LODs</td><td>One set of colors per LOD</td><td>One texture for all the LODs</td></tr></tbody></table></div>
+<h3>Resolution of the paint texture</h3>
+<p>The engine picks a size from the number of vertices, so a simple plane gets a very small texture, such as 32 x 32, and the paint looks blurry. To change it, use one of these properties <b>before</b> you paint:</p>
+<ul><li><b>For every copy of the mesh:</b> <i>Mesh Paint Texture Resolution</i>, in the Static Mesh editor.</li>
+<li><b>For one actor:</b> the override in the <i>Mesh Painting</i> category of the Static Mesh component (advanced properties).</li></ul>
+<p>The footer of the panel shows the size and the memory of the current texture.</p>
+<h3>How a layer blends with what is below</h3>
+<figure class="short"><img src="img/transition.jpg" alt="Soil, cobblestones and asphalt blended by height"><figcaption>Blends by height: the soil follows the relief of the cobblestones.</figcaption></figure>
+<p>A layer does not fade in evenly: its edge follows the relief of the surface below it.</p>
+<ul><li>A half-painted layer appears first on the <b>high</b> points of what is below. To make it fill the <b>low</b> points first (sand between stones, water in cracks), invert the height of the layer <b>below</b>: the <i>Invert</i> channel of its <code>HeightAdjustments</code>.</li>
+<li>Fully painted, the layer covers everything, whatever the height.</li>
+<li><code>LayerContrast</code> of the layer you paint sets how sharp the edge is.</li>
+<li><code>BlendingMaskNoiseAdjustments</code> makes the edge more or less irregular.</li></ul>
+</section>
+
+<section id="panel"><h2><i>3</i> The panel</h2>
+<p>Every control has a tooltip: leave the cursor over it to read what it does. If nothing is selected, the panel shows a short guide.</p>
+<div class="call"><div class="ph"><img src="img/panel.jpg" alt="The Meldwork panel, Paint tab">
+<span class="n" style="top:7.3%">1</span><span class="n" style="top:12.2%">2</span><span class="n" style="top:16.8%">3</span><span class="n" style="top:30%">4</span><span class="n" style="top:54.3%">5</span><span class="n" style="top:64%">6</span><span class="n" style="top:68.6%">7</span><span class="n" style="top:73%">8</span><span class="n" style="top:78.3%">9</span><span class="n" style="top:84.6%">10</span><span class="n" style="top:93.6%">11</span><span class="n" style="top:98.2%">12</span></div>
+<ul class="keys"><li><span class="n">1</span><div><b>Paint / Packer.</b> The two tools of the panel.</div></li>
+<li><span class="n">2</span><div><b>Vertex / Texture (Nanite).</b> Where the paint is stored.</div></li>
+<li><span class="n">3</span><div><b>All, Preview, Names, Presets.</b> What you can do with the layers.</div></li>
+<li><span class="n">4</span><div><b>Layer cards.</b> One for each layer. The ones with a blue frame are active: the brush, Fill and Bake work on them.</div></li>
+<li><span class="n">5</span><div><b>Actions.</b> Copy, bake, save and remove the paint. They change with the tab.</div></li>
+<li><span class="n">6</span><div><b>Select, Paint, Smooth.</b> What a click in the viewport does.</div></li>
+<li><span class="n">7</span><div><b>Colors, Swap, Pick and Fill.</b> The paint color, the erase color, the eyedropper and the fill.</div></li>
+<li><span class="n">8</span><div><b>Inspector.</b> Shows next to the cursor the layers under it.</div></li>
+<li><span class="n">9</span><div><b>Size, Strength, Falloff.</b> The shape of the brush.</div></li>
+<li><span class="n">10</span><div><b>Brush flow, Ignore back faces, Fixed radius.</b> Extra options of the brush.</div></li>
+<li><span class="n">11</span><div><b>Options.</b> The ones of the current tab.</div></li>
+<li><span class="n">12</span><div><b>Sizes.</b> What the paint of the selection takes up.</div></li></ul></div>
+<h3>Layer cards</h3>
+<figure class="mid"><img src="img/layers.jpg" alt="The eight layer cards"><figcaption>The cards show the real textures of the material of the selection.</figcaption></figure>
+<div class="wrap"><table><thead><tr><th>Part</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Image</td><td>A lit preview of the layer with its color, normal and roughness. Leave the cursor over it for a larger one. <i>no texture</i> means that the layer has no color texture of its own yet.</td></tr>
+<tr><td>Eye</td><td>Hides or shows the layer in the viewport. <kbd>Alt</kbd>+click leaves only that layer and the base; do it again to show all.</td></tr>
+<tr><td>Percentage</td><td>Coverage: how much of the selected meshes has some paint of this layer.</td></tr>
+<tr><td>Number and bar</td><td>The weight of the layer under the cursor, from 0 to 1.</td></tr>
+<tr><td>Name</td><td>The name you gave to the layer. Without one it shows its default name, like <i>G lower</i>.</td></tr>
+<tr><td>... button</td><td>Saves the layer as a preset, or applies one.</td></tr></tbody></table></div>
+<ul><li><b>Click</b> a card to make it the only active layer. <kbd>Ctrl</kbd>+click adds or removes layers.</li><li><b>Drag</b> a card onto another to <a href="#paint-moving-layers">swap the two layers</a>.</li></ul>
+<h3>Layer tools</h3>
+<div class="wrap"><table><thead><tr><th>Control</th><th>What it does</th></tr></thead><tbody>
+<tr><td>All</td><td>Makes all the layers active. Press it again to go back to the ones you had.</td></tr>
+<tr><td>Preview</td><td>Shows each layer in its own flat color, with a legend. Choose <i>All channels</i>, one pair (<i>R</i>, <i>G</i>, <i>B</i> or <i>A</i>) or <i>Off</i>.</td></tr>
+<tr><td>Names</td><td>Opens the window to name the layers of the material instance. An empty field uses the name of the parent instance. The names only show in the panel; nothing goes to the game. The same window opens from <span class="ui">Layer names</span>, in the toolbar of the Material Instance editor.</td></tr>
+<tr><td>Presets</td><td>Opens the <a href="#presets">library of layer presets</a>.</td></tr>
+<tr><td>Show all</td><td>Appears when some layer is hidden. Shows every layer again, in all the materials.</td></tr></tbody></table></div>
+<figure class="small tall" style="max-width:440px"><img src="img/names.jpg" alt="The window with the names of the layers"><figcaption>The Names window. Under each name, the color texture that the layer uses.</figcaption></figure>
+<h3 id="panel-actions">Actions</h3>
+<div class="wrap"><table><thead><tr><th>Action</th><th>Tab</th><th>What it does</th></tr></thead><tbody>
+<tr><td>To LODs</td><td>Vertex</td><td>Copies the vertex colors of LOD 0 to the other LODs of the selected meshes.</td></tr>
+<tr><td>To mesh</td><td>Vertex</td><td>Copies the colors of the instance to the source mesh asset. Every copy of that mesh without colors of its own shows them.</td></tr>
+<tr><td>To texture</td><td>Vertex</td><td>Copies the vertex colors to the Mesh Paint Texture, for example before you turn a mesh into Nanite. Replaces what the texture had.</td></tr>
+<tr><td>To vertex</td><td>Texture</td><td>Copies the Mesh Paint Texture to the vertex colors of every LOD. Only for meshes that are not Nanite. Replaces the vertex colors.</td></tr>
+<tr><td>Bake</td><td>Texture</td><td>Opens the <a href="#bake">Bake</a> section at the bottom of the panel.</td></tr>
+<tr><td>Save</td><td>Both</td><td>Vertex: saves the source mesh assets. Texture: saves the file that holds the paint textures, which is the level or the actor.</td></tr>
+<tr><td>Remove</td><td>Both</td><td>Vertex: removes the vertex colors of the instance. Texture: removes the Mesh Paint Texture.</td></tr></tbody></table></div>
+<div class="note"><p><b>The paint is saved with the level.</b> The vertex colors of an instance and the Mesh Paint Texture belong to the actor. Save the level to keep them, as with any other change.</p></div>
+<h3>Warnings</h3>
+<p>The panel checks the selection and warns you when what you paint would not show. Some warnings have a button that fixes the problem.</p>
+<figure class="small wide2" style="max-width:560px"><img src="img/warning.jpg" alt="Two warnings of the panel, each with its button"><figcaption>A Nanite mesh selected in the Vertex tab: each warning has its button.</figcaption></figure>
+<div class="wrap"><table><thead><tr><th>Warning</th><th>Button</th></tr></thead><tbody>
+<tr><td>The mesh is Nanite and you are in Vertex</td><td><span class="ui">Go to Texture</span></td></tr>
+<tr><td>The mesh is not Nanite and you are in Texture</td><td><span class="ui">Go to Vertex</span></td></tr>
+<tr><td>The mesh has a Mesh Paint Texture, which hides its vertex colors</td><td><span class="ui">Remove texture</span></td></tr>
+<tr><td><code>UseVertexColors?</code> or <code>UseMeshPaintTexture?</code> is off in the material</td><td><span class="ui">Turn it on</span></td></tr>
+<tr><td>The mesh has no UVs, more than 0.3% of them overlap, or more than 0.3% are outside 0 to 1</td><td>None: fix the UVs of the mesh</td></tr>
+<tr><td>The edges are longer than 100 cm on average</td><td>None: use more vertices, or paint in Texture</td></tr></tbody></table></div>
+<p>Meshes with more than 600,000 triangles skip the checks of UVs and edges.</p>
+</section>
+
+<section id="paint"><h2><i>4</i> Painting</h2>
+<h3>The brush</h3>
+<figure class="small" style="max-width:620px"><img src="img/brush.jpg" alt="The Brush section of the panel"></figure>
+<div class="wrap"><table class="num"><thead><tr><th>Control</th><th>Range</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Size</td><td>0 to 1</td><td>Size of the brush, relative to the object.</td></tr>
+<tr><td>Strength</td><td>0 to 1</td><td>How much a stroke moves the layers towards the paint color.</td></tr>
+<tr><td>Falloff</td><td>0 to 1</td><td>How soft the edge is. At 0 the whole brush paints the same.</td></tr>
+<tr><td>Brush flow</td><td>On / off</td><td>Keeps painting while you hold the button, even if the cursor does not move.</td></tr>
+<tr><td>Ignore back faces</td><td>On / off</td><td>The brush does not reach the triangles that look away from the camera.</td></tr>
+<tr><td>Fixed radius</td><td>1 to 1000</td><td>Uses a radius in world units instead of the relative size.</td></tr></tbody></table></div>
+<h3>Paint and erase</h3>
+<p>A click moves the active layers towards the <b>paint color</b>, which is white (full weight) by default. <kbd>Shift</kbd>+click moves them towards the <b>erase color</b>, which is zero.</p>
+<p>To paint only up to a point, lower the paint color: with 0.5 in G, for example, G1 and G2 never go beyond half, however much you paint. Each pair of layers uses the channel of its letter. <span class="ui">Swap</span> (<kbd>X</kbd>) exchanges the two colors.</p>
+<p>If you paint on a layer that is hidden, it is shown again.</p>
+<h3>Smooth</h3>
+<p><span class="ui">Smooth</span> (<kbd>B</kbd>) moves the active layers towards the average of their surroundings. It softens hard borders and removes noise. It uses the size and the strength of the brush.</p>
+<h3>Fill</h3>
+<p><span class="ui">Fill</span> gives the active layers of the selected meshes the value of the paint color. The other layers do not change. To clear one layer in the whole mesh, make it active, press <span class="ui">Swap</span>, fill, and swap again.</p>
+<h3>Pick and Inspector</h3>
+<ul><li><span class="ui">Pick</span> (<kbd>I</kbd>): the next click on the mesh does not paint. It makes active the layer that weighs most under the cursor.</li><li><span class="ui">Inspector</span>: a small legend next to the cursor, with up to three layers and their weights.</li></ul>
+<h3>Hiding layers</h3>
+<p>The eye of a card shows what is under a layer without erasing it. It is instant. It affects every mesh of the open level that uses the material, but only in the viewport and only while the mode is open. The material and the paint do not change, nothing is saved, and Play shows every layer.</p>
+<h3 id="paint-moving-layers">Moving layers</h3>
+<p>Drag a card onto another to swap the two layers. Everything goes with them: textures, parameters, name and <b>paint</b>, on every mesh of the open level that shows the same material. It is one step of undo.</p>
+<div class="note w"><p><b>Meshes that are not in the open level keep their old paint.</b> If the same instance is used in another level or inside a Blueprint, those meshes will show the two layers exchanged. Decide the order before you paint in several places.</p></div>
+<p>You can only move layers that are on in the material, and only in an instance of your own.</p>
+<h3>Options of each tab</h3>
+<div class="wrap"><table><thead><tr><th>Option</th><th>Tab</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Paint one LOD</td><td>Vertex</td><td>Paints only the LOD you choose. When it is off, the paint of LOD 0 is copied to the others.</td></tr>
+<tr><td>Vertex Size</td><td>Vertex</td><td>Size of the points that mark the vertices while you paint (0 to 20).</td></tr>
+<tr><td>Seam painting</td><td>Texture</td><td>Also paints the texels just past the edge of the UV islands, so the seams do not show. Recommended.</td></tr></tbody></table></div>
+<h3>Shortcuts</h3>
+<div class="wrap"><table><thead><tr><th>Keys</th><th>What they do</th></tr></thead><tbody>
+<tr><td><kbd>Shift</kbd> + paint</td><td>Erases</td></tr><tr><td><kbd>B</kbd></td><td>Smooth</td></tr><tr><td><kbd>X</kbd></td><td>Swaps the paint and erase colors</td></tr><tr><td><kbd>I</kbd></td><td>Eyedropper</td></tr>
+<tr><td><kbd>Ctrl</kbd> + click a card</td><td>Adds or removes a layer</td></tr><tr><td><kbd>Alt</kbd> + click an eye</td><td>Shows only that layer and the base</td></tr><tr><td><kbd>Esc</kbd></td><td>Ends picking occluders</td></tr><tr><td><kbd>Ctrl</kbd> + <kbd>Z</kbd></td><td>Undo</td></tr></tbody></table></div>
+</section>
+
+<section id="bake"><h2><i>5</i> Bake</h2>
+<p>Bake paints the active layers for you from the shape of the mesh. It is the fast way to put dirt in the corners, wear on the edges or moss on top. It works in the <span class="ui">Texture (Nanite)</span> tab.</p>
+<div class="three"><div><img src="img/bake-before.jpg" alt="Before the bake" style="width:100%;border-radius:10px"><span>Before</span></div><div><img src="img/bake-preview.jpg" alt="The layer in flat color" style="width:100%;border-radius:10px"><span>Preview</span></div><div><img src="img/bake-after.jpg" alt="After the bake" style="width:100%;border-radius:10px"><span>After: ambient occlusion baked into a layer of soil</span></div></div>
+<h3>Step by step</h3>
+<div class="call"><figure style="margin:0"><img src="img/bake-section.jpg" alt="The Bake section of the panel"></figure><div><ol class="steps"><li>Select the meshes that receive the bake.</li><li>In the cards, make active the layers to bake into.</li><li>Press <span class="ui">Bake</span> in Actions. The section opens at the bottom of the panel.</li><li>Choose a <b>Source</b> and press <span class="ui">Bake (preview)</span>.</li><li>Change the settings and bake again as many times as you like. Each preview replaces the one before.</li><li>Press <span class="ui">Apply</span> to keep it (one step of undo), or <span class="ui">Discard</span> to go back.</li></ol></div></div>
+<div class="note"><p>A preview that is not applied is removed when the file is saved. Press Apply first.</p></div>
+<h3>The six sources</h3>
+<div class="wrap"><table><thead><tr><th>Source</th><th>What it measures</th><th>Good for</th></tr></thead><tbody>
+<tr><td>Ambient occlusion</td><td>How closed the surface is</td><td>Dirt in corners and under objects</td></tr><tr><td>Curvature</td><td>The bend of the mesh</td><td>Worn edges, dirt in creases</td></tr><tr><td>Orientation</td><td>How much the surface faces a direction</td><td>Moss, snow or dust on top</td></tr><tr><td>Position gradient</td><td>A ramp along a world axis</td><td>Damp at the bottom of a wall</td></tr><tr><td>World noise</td><td>A continuous noise in world space</td><td>Breaking the repetition across meshes</td></tr><tr><td>Texture</td><td>A texture of your project</td><td>Your own masks</td></tr></tbody></table></div>
+<h3>Common settings</h3>
+<p>Each source keeps its own values, except <i>Combine</i>, which they share. A yellow arrow appears next to a value that is not the default one: click it to reset it. The arrow of the title resets everything that the current source shows.</p>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Range</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Combine</td><td>Add, Replace</td><td>Add</td><td><b>Add</b> never lowers a layer. <b>Replace</b> sets the layer to the value, and clears it where the value is 0.</td></tr>
+<tr><td>Strength</td><td>0 to 1</td><td>1</td><td>How much of the value reaches the layers.</td></tr>
+<tr><td>Range min</td><td>0 to 1</td><td>0</td><td>Values up to this one become 0. Raise it to remove the faint parts.</td></tr>
+<tr><td>Range max</td><td>0 to 1</td><td>1</td><td>Values from this one become 1. Lower it to get a stronger result.</td></tr>
+<tr><td>Curve</td><td>0.1 to 4</td><td>1</td><td>Above 1 keeps only the strongest values. Below 1 spreads the weak ones.</td></tr>
+<tr><td>Smooth</td><td>0 to 4 texels</td><td>1</td><td>Blurs the value to remove the grain.</td></tr>
+<tr><td>Invert</td><td>On / off</td><td>Off</td><td>Uses 1 minus the value: open areas instead of closed ones.</td></tr></tbody></table></div>
+<h3>Ambient occlusion</h3>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Slider</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Rays</td><td>8 to 256</td><td>64</td><td>Rays per texel. More is smoother and slower.</td></tr><tr><td>Distance</td><td>1 to 500 cm</td><td>100 cm</td><td>How far something can be and still give occlusion. It sets how wide the dirt is.</td></tr><tr><td>Bias</td><td>0 to 5 cm</td><td>0.5 cm</td><td>How far from the surface the rays start. Raise it if flat areas get stains.</td></tr><tr><td>Occluded by</td><td>See below</td><td>Whole level</td><td>Which meshes block the rays.</td></tr></tbody></table></div>
+<ul><li><b>Itself:</b> each mesh is shaded only by itself.</li><li><b>Whole level:</b> also by every other mesh of the level that is near.</li><li><b>Selected:</b> the selected meshes shade each other, and so do the occluders you pick.</li></ul>
+<p><b>Picking occluders.</b> An occluder blocks the rays but is not painted. Press <span class="ui">Pick occluders</span> and click meshes in the viewport to add or remove them. They get a cyan outline, and the meshes that receive the bake keep the orange one. Press the button again, or <kbd>Esc</kbd>, to finish. <span class="ui">Clear</span> removes them all.</p>
+<h3>Curvature</h3>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Slider</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Picks up</td><td>Convex, Concave, Both</td><td>Convex</td><td>Convex: the edges that stick out. Concave: the creases that go in.</td></tr><tr><td>Radius</td><td>0.5 to 50 cm</td><td>5 cm</td><td>Small gives a thin line along the edge; big gives a wide band.</td></tr><tr><td>Angle</td><td>5 to 180°</td><td>60°</td><td>The bend that gives the full value. Lower it to pick up soft bends.</td></tr></tbody></table></div>
+<h3>Orientation</h3>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Options</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Facing</td><td>Up, Down, +X, -X, +Y, -Y</td><td>Up</td><td>The world direction the surface has to face.</td></tr><tr><td>Spread</td><td>5 to 180°</td><td>60°</td><td>How far the surface can lean and still get paint. Facing Up, 90 reaches the walls and 30 keeps only the nearly flat tops.</td></tr></tbody></table></div>
+<h3>Position gradient</h3>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Options</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Axis</td><td>X, Y, Z (height)</td><td>Z</td><td>The world axis of the ramp.</td></tr><tr><td>Range</td><td>Selected meshes, Start and end</td><td>Selected meshes</td><td>From the lowest to the highest point of the selection, or between two values that you set.</td></tr><tr><td>Start (0)</td><td>cm</td><td>0</td><td>Where the ramp is 0. <span class="ui">From selection</span> takes the position of the selected actor.</td></tr><tr><td>End (1)</td><td>cm</td><td>1000</td><td>Where the ramp is 1.</td></tr></tbody></table></div>
+<p>Use <i>Start and end</i> when you bake meshes at different times and they have to match. For more paint at the bottom, turn on <span class="ui">Invert</span>.</p>
+<h3>World noise</h3>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Slider</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Size</td><td>10 to 1000 cm</td><td>200 cm</td><td>Size of the spots.</td></tr><tr><td>Detail</td><td>1 to 6</td><td>3</td><td>Layers of noise. Each one has half the size and half the strength of the one before.</td></tr><tr><td>Seed</td><td>0 to 100</td><td>0</td><td>Another pattern.</td></tr></tbody></table></div>
+<h3>Texture</h3>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Options</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Texture</td><td>Any imported texture</td><td>None</td><td>The texture that gives the value. Procedural textures do not work.</td></tr><tr><td>Laid</td><td>Mesh UV, From above (Z), Along X, Along Y</td><td>From above (Z)</td><td>With the UVs of the mesh, or projected in world space.</td></tr><tr><td>Channel</td><td>Luminance, R, G, B, A</td><td>Luminance</td><td>The part of the texture to read.</td></tr><tr><td>Size</td><td>10 to 2000 cm</td><td>400 cm</td><td>Size of the texture, in the projections.</td></tr><tr><td>Tiling</td><td>0.5 to 16</td><td>1</td><td>Repetitions, in Mesh UV.</td></tr><tr><td>Offset X, Y</td><td>0 to 1</td><td>0</td><td>Moves the texture, as a fraction of its size.</td></tr></tbody></table></div>
+<h3>Bake presets</h3>
+<p>Write a name and press <span class="ui">Save</span> to keep all the settings. Click a preset to load it, <span class="ui">Update</span> to overwrite it and <b>x</b> to delete it. They are yours for every project, in <code>%LOCALAPPDATA%\Meldwork\BakePresets</code>.</p>
+<h3>If nothing changes</h3>
+<p>Read the message over the buttons: it gives the lowest, highest and mean value of the bake.</p>
+<ul><li><b>The value is 0.</b> The source finds nothing. Raise the distance or the radius, change the angle, or choose other occluders.</li><li><b>The value is not 0.</b> With Add, the layers already hold that much or more. Use Replace.</li><li><b>A note about texels of different size.</b> The meshes have different paint resolutions for their size, so the bake will not match between them. Give them a similar <a href="#how">resolution</a>.</li></ul>
+</section>
+
+<section id="packer"><h2><i>6</i> Texture Packer</h2>
+<p>Each layer uses three textures. The Packer makes them from the textures you already have.</p>
+<div class="wrap"><table><thead><tr><th>Texture</th><th>Holds</th><th>Default name</th></tr></thead><tbody>
+<tr><td>Color</td><td>Base color, and transparency in A if you want it</td><td><code>T_Name_BCT</code></td></tr><tr><td>Normal</td><td>Normal map (DirectX)</td><td><code>T_Name_NRM</code></td></tr><tr><td>ORMH</td><td>AO in R, Roughness in G, Metallic in B, Height in A</td><td><code>T_Name_ORMH</code></td></tr></tbody></table></div>
+<h3>Step by step</h3>
+<ol class="steps"><li>Open the <span class="ui">Packer</span> tab.</li><li>Select the textures of <b>one</b> material in the Content Browser and press <span class="ui">Fill from selection</span>. Each one goes to its place by its name.</li><li>Check the slots and their channels. The small pictures show what will be packed.</li><li>Write the <b>Name</b> and the <b>Folder</b>.</li><li>Press <span class="ui">Create textures</span>. Only the outputs with a source are made, and they are saved.</li><li>Assign them to a layer of your instance.</li></ol>
+<div class="call wide"><div class="ph"><img src="img/packer.jpg" alt="The Packer tab"><span class="n" style="top:7.1%">1</span><span class="n" style="top:12.5%">2</span><span class="n" style="top:27.1%">3</span><span class="n" style="top:42.2%">4</span><span class="n" style="top:52.2%">5</span><span class="n" style="top:57.3%">6</span><span class="n" style="top:73.1%">7</span><span class="n" style="top:96%">8</span></div>
+<ul class="keys"><li><span class="n">1</span><div><b>Color.</b> The texture with the base color.</div></li><li><span class="n">2</span><div><b>Alpha (transparency).</b> Adds an alpha channel, for <a href="#material">decal layers</a>.</div></li><li><span class="n">3</span><div><b>Flip green.</b> Turns an OpenGL normal map into a DirectX one, which is what Unreal uses.</div></li><li><span class="n">4</span><div><b>Channel order.</b> Drag the tiles to choose the channel of each map. <span class="ui">Reset order</span> goes back to AO, Rough, Metal, Height.</div></li><li><span class="n">5</span><div><b>The four maps.</b> Each one has its own texture. The four can come from the same one.</div></li><li><span class="n">6</span><div><b>R, G, B, A, Luminance.</b> The channel to read. <span class="ui">Invert</span> turns a Gloss map into Roughness.</div></li><li><span class="n">7</span><div><b>Default.</b> The value used when there is no texture.</div></li><li><span class="n">8</span><div><b>Auto levels</b> (Height only). Stretches the height to use the whole range, and ignores the darkest and brightest 0.1%.</div></li></ul></div>
+<h3>Names that Fill from selection knows</h3>
+<div class="wrap"><table><thead><tr><th>Slot</th><th>Words in the name of the texture</th></tr></thead><tbody>
+<tr><td>Color</td><td>albedo, basecolor, base, color, colour, diffuse, diff, bc, bct, b, col</td></tr><tr><td>Normal</td><td>normal, nrm, nor, norm, n, normalgl, normaldx, normalopengl, normaldirectx</td></tr><tr><td>Roughness</td><td>roughness, rough, rgh; and gloss, glossiness, glossy (inverted)</td></tr><tr><td>Metallic</td><td>metalness, metallic, metal, met</td></tr><tr><td>Height</td><td>height, displacement, disp, h</td></tr><tr><td>Alpha</td><td>opacity, alpha, mask, transparency, opac</td></tr><tr><td>Packed</td><td>Letters of the maps in order, like ORM, ORH or ORD</td></tr></tbody></table></div>
+<h3>Output</h3>
+<figure class="small" style="max-width:560px"><img src="img/packer-output.jpg" alt="The size, the options and the Create textures button of the Packer"></figure>
+<div class="wrap"><table class="num"><thead><tr><th>Setting</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td>Name</td><td>Empty</td><td>The textures are named Prefix + Name + Suffix.</td></tr><tr><td>Folder</td><td><code>/Game/Textures</code></td><td>Where they are made. <span class="ui">Use current</span> takes the folder open in the Content Browser.</td></tr><tr><td>Prefix, suffixes</td><td><code>T_</code> <code>_BCT</code> <code>_NRM</code> <code>_ORMH</code></td><td>Change them to follow the naming rules of your project.</td></tr><tr><td>Size</td><td>Largest source</td><td>Or 512, 1024, 2048 or 4096 on the longest side.</td></tr><tr><td>Virtual texture</td><td>Off</td><td>Makes virtual textures, for <code>M_Meldwork_VT</code>.</td></tr><tr><td>Keep ORMH regular</td><td>On</td><td>With virtual textures, keeps the ORMH as a regular one. <code>M_Meldwork_VT</code> needs it like that.</td></tr><tr><td>Overwrite</td><td>Off</td><td>Replaces a texture with the same name and keeps its references. When it is off, the Packer stops if it exists.</td></tr><tr><td>Rename sources</td><td>Off</td><td>After packing, renames the textures you used: <code>_Albedo</code>, <code>_Normal</code>, <code>_Roughness</code>...</td></tr><tr><td>Move sources</td><td>Off</td><td>After packing, moves them to a subfolder, <code>Source</code> by default.</td></tr></tbody></table></div>
+<h3>Another channel order</h3>
+<p>If your library already uses another order, such as ORH, you can make the material follow it:</p>
+<ol class="steps"><li>Drag the tiles to your order. The panel says that it does not match the material.</li><li>Press <span class="ui">Adapt material</span> and accept.</li><li>Wait until the editor finishes. Every instance follows the new order.</li></ol>
+<p><span class="ui">Restore standard</span> goes back to AO, Roughness, Metallic, Height.</p>
+<div class="note w"><p><b>This changes the material for every project</b> that shares that copy of the plugin. The ORMH textures packed with another order will look wrong until you pack them again. If an update of the plugin brings the files back, your order is applied again.</p></div>
+<h3>Packer presets</h3>
+<p>They save the way of packing: channels, order, invert, auto levels, names, folder and options. They do not save the name of the material or its textures. They are yours for every project, in <code>%LOCALAPPDATA%\Meldwork\PackerPresets</code>.</p>
+<h3>Messages of the Packer</h3>
+<p>Red messages stop the creation; orange ones are only warnings.</p>
+<div class="wrap"><table><thead><tr><th>Message</th><th>What to do</th></tr></thead><tbody><tr><td>The material has no name</td><td>Write it in Name.</td></tr><tr><td>The folder is not a valid path</td><td>It has to start with <code>/Game</code>.</td></tr><tr><td>... already exists</td><td>Turn on Overwrite or change the name.</td></tr><tr><td>The textures have different sizes</td><td>The small ones are enlarged and lose detail. Use sources of the same size.</td></tr><tr><td>Virtual Texture needs a power of two</td><td>Use sources with sides such as 1024, 2048 or 4096.</td></tr><tr><td>The height only covers part of the range</td><td>Turn on Auto levels.</td></tr><tr><td>The art of ... cannot be read</td><td>Use an imported texture. Procedural ones have no source image.</td></tr></tbody></table></div>
+</section>
+
+<section id="presets"><h2><i>7</i> Layer presets</h2>
+<p>A preset keeps a whole layer: textures, tiling, tint, height, blend and name. Make one for each kind of ground and use them in any instance.</p>
+<div class="call"><figure style="margin:0"><img src="img/presets.jpg" alt="The library of layer presets"></figure><div>
+<p><b>To save:</b> select one layer and press <span class="ui">Save selected layer</span>, or use the <b>...</b> button of its card.</p><p><b>To apply:</b> drag the preset onto a card, or double-click it to apply it to the active layers.</p><p><b>The ... button</b> of a preset has the options to apply it, rename it, delete it or show it in the Content Browser.</p><p>Applying a preset replaces the values and the name of the layer, but <b>not its paint</b>. It is one step of undo.</p></div></div>
+<ul><li>The presets are assets of the project, in <code>/Game/Meldwork/Presets</code>: they are shared with your team through source control. They are never cooked into the game.</li><li>A preset points to your textures; it does not copy them.</li><li>They only apply to an instance of your own. If the mesh uses the one of the plugin, the panel offers to make yours.</li></ul>
+</section>
+
+<section id="material"><h2><i>8</i> Material reference</h2>
+<p>There are two materials with the same parameters. Always work on an instance.</p>
+<div class="wrap"><table><thead><tr><th>Material</th><th>Use it when</th></tr></thead><tbody><tr><td><code>M_Meldwork</code></td><td>Your textures are regular. It is the usual choice.</td></tr><tr><td><code>M_Meldwork_VT</code></td><td>Your Color and Normal textures are virtual textures. The ORMH and the noise stay regular.</td></tr></tbody></table></div>
+<h3>00 - Material Options</h3>
+<p>The ones that end in <b>?</b> turn a feature on or off. After changing one, the editor takes a moment to compile. What is off costs nothing.</p>
+<div class="wrap"><table class="num"><thead><tr><th>Parameter</th><th>Default</th><th>What it does</th></tr></thead><tbody>
+<tr><td><code>UseVertexColors?</code></td><td>On</td><td>Shows the paint of the Vertex tab. Turn it off only if every painted mesh uses a Mesh Paint Texture.</td></tr><tr><td><code>UseMeshPaintTexture?</code></td><td>On</td><td>Shows the paint of the Texture tab. Turn it off only if no painted mesh uses one.</td></tr><tr><td><code>UseNaniteDisplacement?</code></td><td>Off</td><td>Real relief from the height of the layers. See <a href="#material-nanite-displacement">Nanite displacement</a>. It turns the parallax off.</td></tr><tr><td><code>UseTransitionNormals?</code></td><td>Off</td><td>Gives relief to the edge where two layers meet, as if the upper one had thickness.</td></tr><tr><td><code>UsePOM?</code></td><td>Off</td><td>Parallax: gives depth to the surface without more geometry.</td></tr><tr><td><code>POMSteps</code></td><td>16</td><td>Quality of the parallax seen from the side (2 to 64). More is cleaner and slower.</td></tr><tr><td><code>POMMinSteps</code></td><td>8</td><td>Quality of the parallax seen from the front (2 to 64).</td></tr><tr><td><code>DebugHeightmap?</code></td><td>Off</td><td>Shows the height of the layers in gray. Turn it off when you finish.</td></tr></tbody></table></div>
+<h3>Turning layers on</h3>
+<p>Each group from <i>02 - R1 Material</i> to <i>09 - A2 Material</i> starts with a switch, from <code>UseLayerR1?</code> to <code>UseLayerA2?</code>, all off by default. They are <b>cumulative</b>: turning on a layer turns on all the ones below it. The highest one that is on decides the cost, so <b>use the layers in order</b> and do not skip any.</p>
+<h3>Parameters of each layer</h3>
+<p>The groups <i>01 - Base Material</i> to <i>09 - A2 Material</i> have the same parameters, with the layer in front of the name: <code>R1_Tiling</code>, <code>G2_Tiling</code>... The tables leave out that prefix.</p>
+<h4>Textures</h4>
+<div class="wrap"><table class="num"><thead><tr><th>Parameter</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>Color</code></td><td><code>T_Default_BCT</code></td><td>Base color. The alpha is the opacity when <code>AlphaOpacity?</code> is on.</td></tr><tr><td><code>AlphaOpacity?</code></td><td>Off</td><td>Decal layer: the layer only shows where the alpha of its Color says. Not in the Base.</td></tr><tr><td><code>ORMH</code></td><td><code>T_Default_ORMH</code></td><td>AO, roughness, metallic and height. Regular texture, without sRGB.</td></tr><tr><td><code>Normal</code></td><td><code>T_Default_NRM</code></td><td>Normal map (DirectX).</td></tr></tbody></table></div>
+<h4>Tiling</h4>
+<div class="wrap"><table class="num"><thead><tr><th>Parameter</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>Tiling</code></td><td>1</td><td>Repetitions of the textures over the UV0 of the mesh.</td></tr><tr><td><code>TilingAdjustments</code></td><td>1, 1, 0, 0</td><td>Tiling X, Tiling Y, Offset X, Offset Y.</td></tr><tr><td><code>TilingRotation</code></td><td>0</td><td>Rotation in degrees.</td></tr></tbody></table></div>
+<h4>Color and surface</h4>
+<div class="wrap"><table class="num"><thead><tr><th>Parameter</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>ColorTint</code></td><td>White</td><td>Multiplies the color.</td></tr><tr><td><code>ColorAdjustments</code></td><td>1, 1, 1</td><td>Saturation, Brightness, Contrast.</td></tr><tr><td><code>ORMHIntensity</code></td><td>1, 1, 1, 1</td><td>AO, Roughness, Metallic, Height. The AO goes from none (0) to the one of the texture (1); the others multiply the texture.</td></tr><tr><td><code>NormalIntensity</code></td><td>1</td><td>0 is flat, 1 is the texture, more than 1 exaggerates it.</td></tr></tbody></table></div>
+<h4>Height</h4>
+<div class="wrap"><table class="num"><thead><tr><th>Parameter</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>HeightAdjustments</code></td><td>0, 0.5, 1, 0</td><td><b>Black:</b> heights up to it become 0. <b>Mid:</b> the value that ends at 0.5; lower brightens, higher darkens. <b>White:</b> heights from it become 1. <b>Invert:</b> 1 turns the height around for the blend; the parallax does not use it.</td></tr><tr><td><code>HeightContrast</code></td><td>0.5</td><td>Contrast of the height for the blend.</td></tr><tr><td><code>POMDepth</code></td><td>1</td><td>Depth of the parallax in cm. Needs <code>UsePOM?</code>.</td></tr><tr><td><code>DisplacementIntensity</code></td><td>1</td><td>Amount of Nanite displacement: 0 is flat. Needs <code>UseNaniteDisplacement?</code>.</td></tr></tbody></table></div>
+<div class="note"><p><b>The height of a layer shapes the layers that go over it,</b> not its own edge. To change how R1 appears, adjust the height of the Base. See <a href="#how">How a layer blends</a>.</p></div>
+<h4>Blend with what is below (not in the Base)</h4>
+<div class="wrap"><table class="num"><thead><tr><th>Parameter</th><th>Default</th><th>What it does</th></tr></thead><tbody><tr><td><code>LayerContrast</code></td><td>0.5</td><td>How sharp the edge of the layer is. 0 is soft.</td></tr><tr><td><code>LayerOpacity</code></td><td>1</td><td>Opacity of the whole layer, from 0 to 1.</td></tr><tr><td><code>BlendBottomLayer?</code></td><td>Off</td><td>Tints and darkens what is below instead of covering it. For stains and wet areas.</td></tr><tr><td><code>TransitionThickness</code></td><td>1</td><td>Thickness of the layer in cm at its edge. A negative value makes a groove. Needs <code>UseTransitionNormals?</code>.</td></tr><tr><td><code>BlendingMaskNoise</code></td><td><code>T_DefaultNoise</code></td><td>The noise that breaks the edge.</td></tr><tr><td><code>BlendingMaskNoiseAdjustments</code></td><td>1, 0</td><td>Intensity and Contrast of the noise. With an intensity of 0 there is no noise.</td></tr><tr><td><code>BlendingMaskTiling</code></td><td>1</td><td>Repetitions of the noise.</td></tr><tr><td><code>BlendingMaskTilingAdjustments</code></td><td>1, 1, 0, 0</td><td>Tiling X, Tiling Y, Offset X, Offset Y of the noise.</td></tr><tr><td><code>BlendingMaskTilingRotation</code></td><td>0</td><td>Rotation of the noise in degrees.</td></tr></tbody></table></div>
+<figure class="small"><img src="img/instance.jpg" alt="The parameters of the layer R1 in a material instance"><figcaption>The group of the layer R1 in a material instance. A parameter needs its tick to be changed.</figcaption></figure>
+<h3 id="material-nanite-displacement">Nanite displacement<span class="tag">Experimental</span></h3>
+<p>Moves the real geometry of a Nanite mesh with the height of the layers. It is the most expensive option of the material. It needs:</p>
+<ul><li>A Nanite mesh.</li><li>Tessellation enabled in the project: <code>r.Nanite.Tessellation=1</code>.</li><li><i>Enable Tessellation</i> and a <i>Displacement Scaling</i> in the material instance.</li><li><code>UseNaniteDisplacement?</code> on.</li></ul>
+</section>
+
+<section id="performance"><h2><i>9</i> Performance and memory</h2>
+<h3>Make the material cheaper</h3>
+<ol><li><b>Turn on only the layers you need.</b> It is what saves most.</li><li><b>Turn off the kind of paint you do not use:</b> <code>UseVertexColors?</code> or <code>UseMeshPaintTexture?</code>, if all your project paints in the same way.</li><li><b>Keep the parallax for what is seen up close</b>, and lower <code>POMSteps</code>.</li><li><b>Use different instances:</b> one with eight layers for the main ground, others with two or three for the rest.</li></ol>
+<p>Hiding a layer with the eye does not make the material cheaper. Turn off its <code>UseLayer</code> switch.</p>
+<h3>Memory of the paint</h3>
+<p>The Mesh Paint Textures painted with Meldwork are <b>not compressed</b>, so their size matters. The other textures of your project do not change.</p>
+<div class="wrap"><table><thead><tr><th>Resolution</th><th>Memory, approximately</th></tr></thead><tbody><tr><td>256 x 256</td><td>0.33 MB</td></tr><tr><td>512 x 512</td><td>1.3 MB</td></tr><tr><td>1024 x 1024</td><td>5.3 MB</td></tr><tr><td>2048 x 2048</td><td>21 MB</td></tr></tbody></table></div>
+<p>Each mesh of the level has its own texture. For many small props, a low resolution or vertex colors are enough: the detail comes from the textures of the layers, not from the paint.</p>
+<h3>In the packaged game</h3>
+<p>The painted meshes look the same in the game. Only the material, your textures and the paint go into it.</p>
+</section>
+
+<section id="help"><h2><i>10</i> Troubleshooting and FAQ</h2>
+<h3>Troubleshooting</h3>
+<div class="wrap long"><table><thead><tr><th>What you see</th><th>Why</th><th>What to do</th></tr></thead><tbody>
+<tr><td>I paint and nothing changes</td><td>The layer is off in the instance</td><td>Turn on its <code>UseLayer</code> switch. Try also <i>Preview</i>: if you see color there, the paint is right and the material is not showing it.</td></tr>
+<tr><td>Nothing shows on a Nanite mesh</td><td>Nanite does not show painted vertex colors</td><td>Use the <i>Texture (Nanite)</i> tab.</td></tr>
+<tr><td>Vertex paint does not show</td><td>The mesh has a Mesh Paint Texture, which goes first</td><td>Press <i>Remove texture</i> in the warning.</td></tr>
+<tr><td>The paint is blurry or blocky</td><td>The paint texture is too small, or the mesh has few vertices</td><td>Raise the <a href="#how">resolution</a> of the paint texture, or add vertices.</td></tr>
+<tr><td>I paint one face and another one changes</td><td>The UVs overlap</td><td>Give the mesh a UV channel without overlaps.</td></tr>
+<tr><td>Lines at the UV seams</td><td>The paint stops at the edge of the islands</td><td>Turn on <i>Seam painting</i> and paint over them.</td></tr>
+<tr><td>A layer looks too shiny, or metallic</td><td>The ORMH has another channel order, or has sRGB on</td><td>Pack it again, or use <i>Adapt material</i>.</td></tr>
+<tr><td>The relief looks sunken where it should stand out</td><td>The normal map is OpenGL</td><td>Pack it again with <i>Flip green</i>.</td></tr>
+<tr><td><code>M_Meldwork_VT</code> does not compile</td><td>An ORMH texture is virtual</td><td>Use a regular one.</td></tr>
+<tr><td>Two layers are exchanged in another level</td><td>They were moved while that level was closed</td><td>See <a href="#paint-moving-layers">Moving layers</a>.</td></tr>
+<tr><td>I cannot edit the layers from the panel</td><td>The mesh uses the material of the plugin</td><td>Accept the offer to make your own instance.</td></tr>
+<tr><td>The bake changes nothing</td><td>There are several reasons</td><td>See <a href="#bake">If nothing changes</a>.</td></tr></tbody></table></div>
+<h3>Frequently asked questions</h3>
+<h4>Are the textures and meshes of the pictures included?</h4><p>No, they are examples of use. The plugin includes the materials and simple default textures.</p>
+<h4>Can I use fewer than eight layers?</h4><p>Yes. Turn on only the ones you need, in order from R1. The others cost nothing.</p>
+<h4>Can I use Megascans or textures from other stores?</h4><p>Yes, any texture imported in your project. The Packer puts them in the format of the material.</p>
+<h4>Does it work with landscapes or skeletal meshes?</h4><p>No. It paints static meshes.</p>
+<h4>Can I paint at runtime, in the game?</h4><p>No. It is an editor tool.</p>
+<h4>Does it work with my own master material?</h4><p>Yes. Add the function <code>MF_Decode8Layers</code> to it: it has one output for each layer. The cards, the presets and the eye are made for <code>M_Meldwork</code>.</p>
+<h4>Can two copies of the same mesh have different paint?</h4><p>Yes. The paint belongs to each instance, unless you copy it to the asset with <i>To mesh</i>.</p>
+</section>
+
+<section id="limits"><h2><i>11</i> Limits and version history</h2>
+<h3>Known limits</h3>
+<ul><li>Static meshes only. Windows editor only. Unreal Engine 5.8 and 5.9.</li><li>16 levels of intensity per layer.</li><li>One Mesh Paint Texture per mesh. If another tool already painted one, Meldwork will read it as layers.</li><li>Bake writes to the Mesh Paint Texture, not directly to vertex colors.</li><li>Moving layers only updates the paint of the open level.</li><li>In <code>M_Meldwork_VT</code> the ORMH cannot be a virtual texture. The Packer already keeps it regular.</li><li>Nanite displacement is experimental.</li></ul>
+<h3>Where things are saved</h3>
+<div class="wrap"><table><thead><tr><th>What</th><th>Where</th></tr></thead><tbody><tr><td>Paint</td><td>In the level, with its actor</td></tr><tr><td>Parameters and names of the layers</td><td>In the material instance</td></tr><tr><td>Instances made by the panel</td><td><code>/Game/Meldwork/Instances</code></td></tr><tr><td>Layer presets</td><td><code>/Game/Meldwork/Presets</code></td></tr><tr><td>Bake presets</td><td><code>%LOCALAPPDATA%\Meldwork\BakePresets</code></td></tr><tr><td>Packer presets</td><td><code>%LOCALAPPDATA%\Meldwork\PackerPresets</code></td></tr></tbody></table></div>
+<h3>Version history</h3>
+<h4>0.1 (beta)</h4><p>First version: eight layers on vertex colors and Mesh Paint Texture, bake with six sources, texture packer, layer presets, parallax, transition normals, decal layers and experimental Nanite displacement.</p>
+</section>
+</main><script src="manual.js"></script></body></html>
